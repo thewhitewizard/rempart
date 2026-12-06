@@ -1,0 +1,164 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "Cascadia Mono", monospace;
+
+  /* surfaces — calm light theme: green mist, white */
+  --color-bg: #f3f6f4;
+  --color-side: #e9efeb;
+  --color-surface: #ffffff;
+  --color-surface-2: #f6f9f7;
+  --color-surface-3: #edf2ef;
+  --color-line: #e1e8e4;
+  --color-line-strong: #cdd8d2;
+
+  /* text inks */
+  --color-ink: #1d2a2c;
+  --color-ink-2: #46575b;
+  --color-ink-3: #5b6b6f;
+
+  /* brand */
+  --color-brand: #2a7a70;
+  --color-brand-2: #3f86ad;
+
+  /* chart series, pastel (validated on #ffffff, light; contrast < 3:1 → legend, tooltip, table view) */
+  --color-bar: #8fc3dc;
+  --color-hit: #ec8b78;
+  --color-s-ban: #45bfab;
+  --color-s-waf: #e9a552;
+  --color-s-other: #a28ee0;
+
+  /* status (reserved: always with icon + label) */
+  --color-ok: #2f7d55;
+  --color-warn: #9a6512;
+  --color-crit: #b8384f;
+
+  /* on-colors, hovers, overlays */
+  --color-on-brand: #ffffff;
+  --color-brand-hover: #22665e;
+  --color-on-crit: #ffffff;
+  --color-crit-hover: #9c2e43;
+  --color-scrim: #1d2a2c;
+  --color-shadow: #1d2a2c;
+  --color-track: #f1f5f2;
+}
+
+/* Dark theme: same roles, its own values (series validated on #111722). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #0d121b;
+  --color-side: #080b12;
+  --color-surface: #121925;
+  --color-surface-2: #161e2c;
+  --color-surface-3: #1c2637;
+  --color-line: #222d3f;
+  --color-line-strong: #2e3b52;
+  --color-ink: #e6ebf2;
+  --color-ink-2: #a7b2c3;
+  --color-ink-3: #8390a5;
+  --color-brand: #2dd4bf;
+  --color-brand-2: #38bdf8;
+  --color-s-ban: #0d9488;
+  --color-s-waf: #d97706;
+  --color-s-other: #8b5cf6;
+  --color-ok: #34d399;
+  --color-warn: #fbbf24;
+  --color-crit: #fb7185;
+  --color-on-brand: #04231f;
+  --color-brand-hover: #5eead4;
+  --color-on-crit: #2a0710;
+  --color-crit-hover: #fda4af;
+  --color-scrim: #000000;
+  --color-shadow: #000000;
+  --color-track: #172031;
+  --color-bar: #4fa6cf;
+  --color-hit: #f2917e;
+}
+:root {
+  color-scheme: light;
+}
+
+@layer base {
+  html,
+  body {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01", "tnum";
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--color-brand) 22%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-line bg-surface;
+  }
+  .card-title {
+    @apply text-[13px] font-semibold tracking-wide text-ink-2;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-brand text-on-brand hover:bg-brand-hover;
+  }
+  .btn-ghost {
+    @apply border border-line-strong text-ink-2 hover:border-ink-3 hover:text-ink;
+  }
+  .btn-danger {
+    @apply border border-crit/40 text-crit hover:bg-crit/10;
+  }
+  .input {
+    @apply w-full rounded-lg border border-line-strong bg-surface-2 px-3 py-2 text-sm text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none;
+  }
+  .mono {
+    @apply font-mono text-[12.5px];
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-md border border-line-strong bg-surface-2 px-1.5 py-0.5 text-[11px] font-medium text-ink-2;
+  }
+  .th {
+    @apply px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wider text-ink-3;
+  }
+  .td {
+    @apply px-3 py-2.5 align-middle;
+  }
+}
+
+.grid-bg {
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--color-ink) 4%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--color-ink) 4%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(0.8); opacity: 0.7; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+.pulse-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: pulse-ring 1.8s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse-dot::after { animation: none; }
+}

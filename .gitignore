@@ -1,0 +1,14 @@
+node_modules/
+web/node_modules/
+server/ui/dist/*
+!server/ui/dist/.gitkeep
+server/rempart
+server/rempart.exe
+deploy/secrets/
+scratch-*.log
+branding/codex*.log
+*.local
+*.log
+branding/prompt.txt
+branding/last.md
+branding/preview.html

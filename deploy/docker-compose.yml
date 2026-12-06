@@ -1,0 +1,55 @@
+# Rempart next to a Dockerised CrowdSec (LAPI reachable as crowdsec:8080 on the crowdsec-net network).
+# Create the files in ./secrets first (see README), then:
+#   docker compose up -d
+services:
+  rempart:
+    image: rempart:latest
+    build:
+      context: ..
+    container_name: rempart
+    restart: unless-stopped
+    # Loopback only: reach it through an SSH tunnel or an authenticated reverse proxy.
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      CROWDSEC_LAPI_URL: http://crowdsec:8080
+      CROWDSEC_MACHINE_ID_FILE: /run/secrets/machine_id
+      CROWDSEC_MACHINE_PASSWORD_FILE: /run/secrets/machine_password
+      REMPART_ADMIN_USER: admin
+      REMPART_ADMIN_PASSWORD_HASH_FILE: /run/secrets/admin_password_hash
+      REMPART_TOTP_SECRET_FILE: /run/secrets/totp_secret
+      # Where your server sits on the attack map (lat,lon). Default: Paris.
+      # REMPART_HOME: "48.86,2.35"
+    secrets:
+      - machine_id
+      - machine_password
+      - admin_password_hash
+      - totp_secret
+    networks:
+      - crowdsec-net
+    # Hardening
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 64m
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+secrets:
+  machine_id:
+    file: ./secrets/machine_id
+  machine_password:
+    file: ./secrets/machine_password
+  admin_password_hash:
+    file: ./secrets/admin_password_hash
+  totp_secret:
+    file: ./secrets/totp_secret
+
+networks:
+  crowdsec-net:
+    external: true
