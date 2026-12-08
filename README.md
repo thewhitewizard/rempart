@@ -46,7 +46,7 @@ Also: light and dark themes, a demo mode with realistic fake data, no external c
 ## Requirements
 
 - CrowdSec with its Local API reachable from Rempart (developed against 1.8.2; 1.6.8+ for the allowlists page).
-- Docker and Docker Compose (or Go 1.27+ and Node 24+ to build from source).
+- Docker and Docker Compose on a 64-bit x86 server (or Go 1.27+ and Node 24+ to build from source).
 - The `deploy/docker-compose.yml` file assumes CrowdSec runs in Docker on a network called `crowdsec-net`,
   with a container named `crowdsec`. Adapt the network and `CROWDSEC_LAPI_URL` otherwise.
 
@@ -55,12 +55,15 @@ Also: light and dark themes, a demo mode with realistic fake data, no external c
 All commands below run on the server that hosts CrowdSec. Replace `docker exec crowdsec cscli` with `cscli` if
 CrowdSec is installed directly on the host.
 
-### 1. Build the image
+### 1. Get the compose file
+
+The image is published on the GitHub container registry (`ghcr.io/thewhitewizard/rempart`, linux/amd64).
+All you need locally is the compose file:
 
 ```bash
-git clone https://github.com/thewhitewizard/rempart.git
-cd rempart
-docker build -t rempart:latest .
+mkdir -p rempart && cd rempart
+curl -fsSLO https://raw.githubusercontent.com/thewhitewizard/rempart/main/deploy/docker-compose.yml
+docker compose pull
 ```
 
 ### 2. Create a CrowdSec machine for Rempart
@@ -69,7 +72,6 @@ Rempart reads alerts and manages decisions through its own LAPI machine account.
 server so it is never displayed:
 
 ```bash
-cd deploy
 mkdir -p secrets && chmod 700 secrets
 umask 077
 P=$(head -c 48 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 40)
@@ -85,7 +87,7 @@ docker exec crowdsec cscli machines list   # "rempart" must appear, validated
 The password (12 characters minimum) is read without echo and only its bcrypt hash is stored:
 
 ```bash
-read -rs PW && printf '%s\n' "$PW" | docker run --rm -i rempart:latest hash-password > secrets/admin_password_hash; unset PW
+read -rs PW && printf '%s\n' "$PW" | docker run --rm -i ghcr.io/thewhitewizard/rempart:latest hash-password > secrets/admin_password_hash; unset PW
 ```
 
 ### 4. Set up two-factor authentication (TOTP)
@@ -94,7 +96,7 @@ TOTP is optional but strongly recommended. Generate a secret and store it direct
 only the `otpauth://` URL is printed:
 
 ```bash
-OUT=$(docker run --rm rempart:latest totp-setup)
+OUT=$(docker run --rm ghcr.io/thewhitewizard/rempart:latest totp-setup)
 echo "$OUT" | grep otpauth
 echo "$OUT" | awk -F' : ' '/^Secret/{printf "%s",$2}' > secrets/totp_secret
 unset OUT
@@ -140,12 +142,28 @@ HTTPS and set `REMPART_COOKIE_SECURE=1`.
 ### Upgrading
 
 ```bash
-git pull
-docker build -t rempart:latest .
-cd deploy && docker compose up -d --force-recreate
+docker compose pull && docker compose up -d
 ```
 
 Sessions are kept in memory: a restart logs you out.
+
+### Verifying the image
+
+Every published image carries a signed build provenance, proving it was built by this repository's release
+workflow from a given tag:
+
+```bash
+gh attestation verify oci://ghcr.io/thewhitewizard/rempart:latest --owner thewhitewizard
+```
+
+### Building the image yourself
+
+```bash
+git clone https://github.com/thewhitewizard/rempart.git && cd rempart
+docker build -t rempart:local --build-arg VERSION=$(git describe --tags --always) .
+```
+
+then set `image: rempart:local` in the compose file.
 
 ## Configuration
 
@@ -210,8 +228,14 @@ server/
 web/       Vue 3 + TypeScript + Tailwind 4 UI (hand-made SVG charts, no chart library)
 web/scripts/gen-world-dots.mjs   generates the dotted world map from Natural Earth (public domain)
 deploy/    docker-compose file
+.github/   CI (tests, image build) and release (image published to ghcr.io on a v* tag)
 branding/  logo (SVG)
 ```
+
+## Releases
+
+Pushing a tag such as `v1.2.0` runs the tests, then publishes `ghcr.io/thewhitewizard/rempart:1.2.0`, `:1.2`
+and `:latest`.
 
 ## License
 

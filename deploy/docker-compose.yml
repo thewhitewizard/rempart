@@ -3,9 +3,8 @@
 #   docker compose up -d
 services:
   rempart:
-    image: rempart:latest
-    build:
-      context: ..
+    # Pin a version (e.g. :1.0.0) rather than :latest if you prefer to upgrade deliberately.
+    image: ghcr.io/thewhitewizard/rempart:latest
     container_name: rempart
     restart: unless-stopped
     # Loopback only: reach it through an SSH tunnel or an authenticated reverse proxy.
